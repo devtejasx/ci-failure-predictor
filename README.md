@@ -4,8 +4,24 @@ A CI job failed. **Will it pass if you just rerun it, or is the code really brok
 This project collects real failures from GitHub Actions, trains models to answer that, and serves the best one through an
 API and a GitHub Action.
 
-**Status:** the full dataset is still being collected. The model in `models/` is an interim one trained on one week of
-data. Final results will be added here.
+**Results so far** (six weeks of data; tested on 755 later incidents the model never saw). Full report:
+[reports/RESULTS.md](reports/RESULTS.md)
+
+| Model | AUC (0.5 is guessing) |
+|---|---|
+| Keyword rules | 0.61 |
+| Job history only, never reads the log | 0.63 |
+| **Deployed: TF-IDF + logistic regression** | **0.80** (0.77 to 0.83) |
+
+| The tool says | How often | Would have passed on a rerun |
+|---|---|---|
+| Rerun it | 11% | 71% |
+| Unsure | 51% | 42% |
+| Investigate | 38% | 9% |
+
+On pull requests alone the AUC is 0.78, so it is not just spotting which failures came from a pull request. On a repo it
+was not trained on, it drops to between 0.64 and 0.77. Collection is still running, and these numbers will be replaced by
+a run on the full 88 days.
 
 ## Why "will it pass on a rerun?"
 
