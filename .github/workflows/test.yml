@@ -1,0 +1,31 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest httpx matplotlib
+      - run: python -m pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t predictor .
+      - name: Start the API and ask for a prediction
+        run: |
+          docker run -d --name api -p 8000:8000 predictor
+          curl -sSf --retry 30 --retry-delay 1 --retry-all-errors localhost:8000/health
+          curl -sSf localhost:8000/predict -H 'content-type: application/json' \
+            -d '{"log": "npm ERR! network ECONNRESET\nError: Process completed with exit code 1.", "job": "build"}' | tee out.json
+          jq -e '.verdict and .chance_rerun_passes >= 0 and .chance_rerun_passes <= 1' out.json
+      - if: failure()
+        run: docker logs api

@@ -1,0 +1,7 @@
+.venv
+data
+reports
+tests
+.git
+models/transformer
+**/__pycache__

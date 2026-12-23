@@ -1,0 +1,8 @@
+requests>=2.31
+numpy==2.5.1
+scipy==1.18.1
+scikit-learn==1.9.0
+xgboost==3.4.1
+joblib==1.6.0
+fastapi
+uvicorn

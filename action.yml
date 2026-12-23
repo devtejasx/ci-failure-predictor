@@ -1,0 +1,28 @@
+name: CI failure predictor
+description: Predicts whether a failed CI job will pass on a rerun, and says why.
+inputs:
+  run-id:
+    description: The failed workflow run
+    default: ${{ github.event.workflow_run.id }}
+  pr-number:
+    description: Pull request to comment on. Leave empty to write only the job summary.
+    default: ${{ github.event.workflow_run.pull_requests[0].number }}
+  token:
+    description: Needs actions:read, and pull-requests:write to comment
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+        RUN_ID: ${{ inputs.run-id }}
+        PR: ${{ inputs.pr-number }}
+      run: |
+        pip install -q -r "$ACTION_PATH/requirements.txt"
+        cd "$ACTION_PATH"
+        python -m predictor.ci --repo "$GITHUB_REPOSITORY" --run "$RUN_ID" ${PR:+--pr "$PR"}
