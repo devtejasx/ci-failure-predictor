@@ -16,6 +16,7 @@ from . import data, metrics
 from .models import Boosted, Calibrated, Combined, Constant, JobHistory, Linear, Rules, Transformer
 
 DEPLOYABLE = ("TF-IDF + logistic regression", "TF-IDF + XGBoost", "Log text + job history")
+TRANSFORMER = "Fine-tuned transformer (MiniLM)"
 MIN_BUG_INCIDENTS = 50
 
 
@@ -174,12 +175,18 @@ def main():
     todo = {"Base rate": Constant(), "Keyword rules": Rules(), "Job history only": JobHistory(),
             DEPLOYABLE[0]: Linear(), DEPLOYABLE[1]: Boosted(), DEPLOYABLE[2]: Combined()}
     if a.transformer:
-        todo["Fine-tuned transformer (MiniLM)"] = Transformer()
+        todo[TRANSFORMER] = Transformer()
     fitted, scores, preds = {}, {}, {}
     for name, model in todo.items():
         t0 = time.time()
-        fitted[name] = Calibrated(model.fit(tr, w[0])).calibrate(va, w[1])
-        scores[name], preds[name] = evaluate(fitted[name], parts, w)
+        try:
+            fitted[name] = Calibrated(model.fit(tr, w[0])).calibrate(va, w[1])
+            scores[name], preds[name] = evaluate(fitted[name], parts, w)
+        except (MemoryError, OSError, RuntimeError) as e:
+            if name != TRANSFORMER:  # only the transformer is optional: losing it must not lose the finished models
+                raise
+            print(f"  {name} skipped: {e}", flush=True)
+            continue
         s = scores[name]
         print(f"  {name}: val AUC {s['val_auc']:.3f}, test AUC {s['auc']:.3f}, within-repo {s['repo_auc']:.3f} ({time.time() - t0:.0f}s)", flush=True)
 
