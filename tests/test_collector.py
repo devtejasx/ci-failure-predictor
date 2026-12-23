@@ -203,6 +203,8 @@ def test_end_to_end_resume_and_review(tmp_path):
     assert sorted(gh.log_calls) == [10, 20, 20]
     assert gzip.decompress((tmp_path / rows[0]["log_path"]).read_bytes()).startswith(b"##[error]")
     out = tmp_path / "review.csv"
+    cli.export_review(st, 5, tmp_path / "none.csv", "2099-01-01")
+    assert len((tmp_path / "none.csv").read_text(encoding="utf-8-sig").splitlines()) == 1
     cli.export_review(st, 5, out)
     assert len(list(csv.DictReader(out.open(encoding="utf-8-sig")))) == 1  # same outage signature, so one group
     with pytest.raises(FileExistsError):

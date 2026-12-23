@@ -154,11 +154,14 @@ def stats(st):
     print(f"runs that could not be checked: {e}; logs on disk: {st.log_disk_bytes() / 1e6:.1f} MB")
 
 
-def export_review(st, n, path):
-    """Write a CSV for hand-labelling: one failure per group, balanced across repos and labels."""
+def export_review(st, n, path, start="", end="9999"):
+    """Write a CSV for hand-labelling: one failure per group, balanced across repos and labels.
+
+    Limit the dates to a model's test period to score that model on failures it has not seen."""
     cells = {}
     rows = st.rows("""SELECT f.*, r.sha FROM failures f JOIN runs r ON r.id=f.run_id
-                      WHERE log_status='ok' GROUP BY group_id ORDER BY job_id""")
+                      WHERE log_status='ok' AND group_id IS NOT NULL
+                      GROUP BY group_id HAVING MIN(f.started_at)>=? AND MAX(f.started_at)<? ORDER BY job_id""", (start, end))
     random.Random(0).shuffle(rows)
     for r in rows:
         cells.setdefault((r["repo"], r["label"]), []).append(r)
@@ -195,10 +198,12 @@ def main():
     r = sub.add_parser("review", help="write a CSV for hand-labelling")
     r.add_argument("-n", type=int, default=100)
     r.add_argument("--out", default="review.csv")
+    r.add_argument("--since", default="", metavar="YYYY-MM-DD", help="only incidents that began on or after this day")
+    r.add_argument("--until", default="9999", metavar="YYYY-MM-DD", help="only incidents that ended before this day")
     a = p.parse_args()
     st = Store(a.data)
     if a.cmd == "review":
-        return export_review(st, a.n, a.out)
+        return export_review(st, a.n, a.out, a.since, a.until)
     if a.cmd == "collect":
         if not 1 <= a.to_days_ago <= a.from_days_ago:
             p.error("need 1 <= --to-days-ago <= --from-days-ago (today is still changing)")

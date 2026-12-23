@@ -98,8 +98,15 @@ untrusted, so it is escaped before it reaches a comment.
 
 ## Hand-labelling
 
-`python -m collector review -n 100` writes `review.csv`, with one failure per incident. Fill in `true_class` with
-`infrastructure`, `flaky` or `bug`. This shows how often the automatic outcomes and the likely causes are right.
+```
+python -m collector review -n 100 --since 2026-10-23 --until 2026-11-08   # writes review.csv, one failure per incident
+python -m uvicorn predictor.label:app --port 8010                         # label them at http://localhost:8010
+python -m predictor.label --model PATH                                    # score the tool against your labels
+```
+
+Each failure gets `infrastructure`, `flaky` or `bug`. The score shows how often the automatic outcomes and the likely
+causes are right. Keep the dates inside the model's test period, so it is judged on failures it has not seen. The page hides the
+automatic outcome, because seeing it would bias the person labelling.
 
 ## Limits
 
